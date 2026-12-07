@@ -46,19 +46,22 @@
             <h3>Ce que nous collectons</h3>
             <p>Uniquement ce que vous saisissez dans les formulaires de demande de devis et de contact : votre nom, votre adresse e-mail et/ou votre numéro de téléphone, votre message, et pour un devis, le service concerné et le délai souhaité. Le site ne propose ni compte ni paiement en ligne.</p>
 
+            <h3>Obligatoire ou facultatif</h3>
+            <p>Votre nom et au moins un moyen de vous joindre (adresse e-mail ou numéro de téléphone) sont nécessaires pour traiter votre demande : sans eux, nous ne pouvons pas vous répondre. Les autres champs sont facultatifs.</p>
+
             <h3>Pourquoi</h3>
             <p>Pour répondre à votre demande, et pour rien d'autre. Vos données ne sont ni vendues, ni louées, ni utilisées à des fins publicitaires.</p>
 
             <h3>Qui y a accès</h3>
-            <p>Seul BeoBenere. Pour être prévenus de votre demande, nous recevons une notification par e-mail via Gmail (Google) : vos informations transitent donc par ce service de messagerie, ainsi que par notre hébergeur.</p>
+            <p>Seul BeoBenere. Pour être prévenus de votre demande, nous recevons une notification par e-mail via Gmail (Google) : vos informations transitent donc par ce service de messagerie, dont les serveurs sont situés à l'étranger, ainsi que par notre hébergeur. Nous ne les utilisons que pour répondre à votre demande.</p>
 
             <h3>Combien de temps</h3>
-            <p>Une demande qui n'aboutit pas est conservée 12 mois après notre dernier échange, puis supprimée. Si vous devenez client, nous conservons ce qui est nécessaire au suivi de la prestation et à la facturation.</p>
+            <p>Une demande qui n'aboutit pas est supprimée 12 mois après sa réception. Si vous devenez client, nous conservons ce qui est nécessaire au suivi de la prestation et à la facturation.</p>
 
             <h3>Vos droits</h3>
-            <p>Vous pouvez demander à consulter, corriger ou supprimer vos données à tout moment,
+            <p>Vous pouvez demander à consulter, corriger ou supprimer vos données, ou vous opposer, pour des motifs légitimes, à leur utilisation, à tout moment,
                 {% if site_company.email %}en écrivant à <a href="mailto:{{ site_company.email }}">{{ site_company.email }}</a>.{% else %}en nous écrivant depuis la page <a href="{% url 'contact:page' %}">Contact</a>.{% endif %}
-                Vous pouvez aussi vous adresser à la Commission de l'Informatique et des Libertés (CIL) du Burkina Faso.</p>
+                Nous répondons dans un délai de deux mois. Vous pouvez aussi vous adresser à la Commission de l'Informatique et des Libertés (CIL) du Burkina Faso.</p>
         </section>
 
         <section class="legal-section">
@@ -66,7 +69,7 @@
             <p>Ce site n'utilise ni cookie publicitaire ni outil de mesure d'audience. Un seul cookie technique (<code>csrftoken</code>) est déposé sur les pages des formulaires : il les protège contre les envois frauduleux et ne sert à aucun suivi.</p>
         </section>
 
-        <p class="legal-updated">Dernière mise à jour : octobre 2026.</p>
+        <p class="legal-updated">Dernière mise à jour : décembre 2026.</p>
 
     </section>
 {% endblock %}

@@ -499,6 +499,25 @@ cd /srv/beobenere && source .venv/bin/activate
 python manage.py axes_reset
 ```
 
+## Suppression des anciennes demandes
+
+La page « Mentions légales et confidentialité » annonce qu'une demande qui n'aboutit pas est **supprimée 12 mois après sa réception**. Cette commande applique la règle :
+
+```bash
+python manage.py purge_old_requests            # simulation : compte, ne supprime rien
+python manage.py purge_old_requests --delete   # supprime vraiment
+```
+
+- Elle supprime les messages de contact et les devis de plus de 12 mois (`--months N` pour changer la durée), **sauf les devis au statut « Converti »** : ce sont des clients, dont la durée de conservation reste à fixer (avis de la CIL ou d'un comptable).
+- Sa sortie ne contient que des nombres, jamais de nom ni de coordonnées.
+- À programmer une fois par semaine (`crontab -e`) :
+
+```cron
+0 4 * * 0 cd /srv/beobenere && .venv/bin/python manage.py purge_old_requests --delete >> logs/cron.log 2>&1
+```
+
+- **Les sauvegardes ne sont pas concernées** : une demande supprimée de la base reste dans les sauvegardes déjà faites jusqu'à leur expiration (3 jours sur le serveur, plus l'historique archivé sur le PC). La durée de rétention de ces copies doit rester cohérente avec la promesse faite aux visiteurs.
+
 ## Mettre à jour le site
 
 Après chaque `git push` depuis le poste de développement, sur le serveur.
