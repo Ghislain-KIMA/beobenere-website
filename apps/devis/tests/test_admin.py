@@ -6,6 +6,7 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from beobenere.test_utils import login_verified
 from devis.admin import DevisAdmin
 from devis.models import Devis
 
@@ -91,7 +92,7 @@ class DevisAdminManualEntryTests(TestCase):
 
     def setUp(self):
         user = get_user_model().objects.create_superuser("admin", "admin@example.com", "motdepasse")
-        self.client.force_login(user)
+        login_verified(self.client, user)
 
     def valid_data(self, **overrides):
         data = {

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 
 from beobenere.security import get_client_ip
 
@@ -36,11 +37,22 @@ class AdminLoginLockoutTests(TestCase):
     """Après 5 mots de passe faux, l'adresse est bloquée un moment, même avec le bon mot de passe."""
 
     def setUp(self):
-        get_user_model().objects.create_superuser(username="admin", email="admin@example.com", password=PASSWORD)
+        user = get_user_model().objects.create_superuser(username="admin", email="admin@example.com", password=PASSWORD)
         self.login_url = reverse("admin:login")
+        # L'admin demande aussi un code : ces tests portent sur le mot de passe, on fournit donc
+        # un code de secours (à usage unique) à chaque connexion réussie.
+        self.device = device = StaticDevice.objects.create(user=user, name="secours", confirmed=True)
+        tokens = [StaticToken.random_token() for _ in range(10)]
+        for token in tokens:
+            device.token_set.create(token=token)
+        self.backup_codes = iter(tokens)
 
     def attempt(self, password, ip="203.0.113.7", **meta):
-        return self.client.post(self.login_url, {"username": "admin", "password": password}, REMOTE_ADDR=ip, **meta)
+        data = {"username": "admin", "password": password}
+        if password == PASSWORD:
+            data["otp_device"] = self.device.persistent_id
+            data["otp_token"] = next(self.backup_codes)
+        return self.client.post(self.login_url, data, REMOTE_ADDR=ip, **meta)
 
     def fail(self, times, **kwargs):
         for _ in range(times):

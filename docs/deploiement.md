@@ -528,7 +528,8 @@ Trois protections, de la moins à la plus efficace :
 
 1. **Adresse de l'admin changée** (`ADMIN_URL` dans le `.env`, étape 5) : filtre les robots qui n'essaient que `/admin/`.
 2. **Blocage après des mots de passe faux** (django-axes) : après **5 échecs** depuis la même adresse IP, cette adresse est bloquée **30 minutes**, même avec le bon mot de passe ; un succès remet le compteur à zéro. Aucun réglage à faire dans le `.env`. La base reçoit deux tables en plus (`python manage.py migrate`). Les tentatives sont visibles dans l'admin (sections « Axes »).
-3. À venir : double authentification, puis restriction de l'accès à l'admin dans Nginx.
+3. **Double authentification** (django-otp) : après le mot de passe, il faut le code à 6 chiffres d'une application d'authentification (Aegis, 2FAS…), ou un code de secours. Voir la section ci-dessous.
+4. À venir : restriction de l'accès à l'admin dans Nginx.
 
 **Condition indispensable pour le blocage : la configuration Nginx doit contenir `proxy_set_header X-Real-IP $remote_addr;`** (étape 10). Sans cette ligne, Django croit que tous les visiteurs viennent de `127.0.0.1` : quelqu'un qui se trompe cinq fois bloquerait tout le monde, toi compris. Vérification : `grep X-Real-IP /etc/nginx/sites-available/beobenere`.
 
@@ -538,6 +539,35 @@ Trois protections, de la moins à la plus efficace :
 cd /srv/beobenere && source .venv/bin/activate
 python manage.py axes_reset
 ```
+
+## Double authentification de l'admin
+
+Un mot de passe volé ne suffit plus : l'admin demande aussi le code à 6 chiffres de l'application d'authentification du téléphone (renouvelé toutes les 30 secondes), ou un **code de secours** à usage unique. Un compte sans appareil lié **ne peut plus entrer du tout** : il faut donc lier son compte avant de se déconnecter.
+
+**Mise en place** (sur le PC, puis sur le serveur après une sauvegarde de la base, voir « Mettre à jour le site ») :
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate              # quatre petites tables en plus
+python manage.py setup_2fa <nom d'utilisateur>
+```
+
+La commande affiche un QR code (dans un terminal à fond sombre ; sinon utiliser la clé écrite dessous), vérifie le premier code saisi, puis affiche **8 codes de secours une seule fois**. Les noter sur papier ou dans un gestionnaire de mots de passe, **pas sur le téléphone seul**.
+
+**Connexion :** nom d'utilisateur et mot de passe, bouton « Continuer », puis choisir l'appareil (« Application d'authentification », ou « Codes de secours » si le téléphone n'est pas là) et saisir le code. Les sessions ouvertes avant l'activation doivent se reconnecter.
+
+**Téléphone perdu, cassé ou changé :** avec un code de secours, entrer dans l'admin. Sans code, sur le serveur :
+
+```bash
+cd /srv/beobenere && source .venv/bin/activate
+python manage.py setup_2fa <nom d'utilisateur> --reset
+```
+
+`--reset` remplace l'appareil et les codes de secours, mais seulement si le nouveau code est vérifié : en cas d'erreur, l'ancien reste valable. Sauvegarder aussi le fichier d'export d'Aegis (Paramètres > Sauvegardes) : il évite de tout refaire.
+
+**Protection contre les essais :** après un code faux, la vérification est suspendue 1 seconde, puis 2, 4, 8… (django-otp). Un code déjà utilisé ne peut pas resservir, d'où l'attente du code suivant si l'on se reconnecte tout de suite.
+
+**Code toujours refusé alors qu'il est bien recopié :** l'heure du téléphone ou du serveur est fausse (`timedatectl` sur le serveur ; réglage de l'heure automatique sur le téléphone). Les codes dépendent de l'heure à 30 secondes près.
 
 ## Suppression des anciennes demandes
 
@@ -614,6 +644,7 @@ sudo systemctl restart beobenere
 | Redirections en boucle après `USE_HTTPS=True` | `X-Forwarded-Proto` absent de la configuration Nginx |
 | `Host key verification failed` / `Permission denied (publickey)` | commande lancée sur la mauvaise machine (regarder l'invite : `@ubuntu` = PC, `@ubuntu-server` = serveur), ou clé non autorisée |
 | `pg_dump` demande un mot de passe | `~/.pgpass` absent ou pas en `600` |
+| Code à 6 chiffres refusé | horloge du serveur ou du téléphone décalée (`timedatectl`) ; sinon, utiliser un code de secours ou `setup_2fa --reset` |
 | Dates bizarres dans l'admin ou les journaux | horloge non synchronisée : `timedatectl` |
 | `git pull` ou `curl` échouent avec une erreur de certificat alors que `ping` répond | horloge du serveur fausse (voir section 17) : `date`, puis `timedatectl set-time` |
 | SSH impossible depuis le réseau local | règles `ufw` pour les adresses privées absentes (section 15), ou serveur et appareil sur des réseaux différents (`ip -4 addr` des deux côtés) |

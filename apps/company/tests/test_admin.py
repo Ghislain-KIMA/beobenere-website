@@ -4,6 +4,7 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from company.admin import CompanyAdmin
+from beobenere.test_utils import login_verified
 from company.models import Company
 
 
@@ -34,17 +35,17 @@ class CompanyAdminAddPermissionTests(TestCase):
 
     def test_add_page_is_forbidden_when_a_company_exists(self):
         self.create_company()
-        self.client.force_login(self.superuser)
+        login_verified(self.client, self.superuser)
         response = self.client.get(reverse("admin:company_company_add"))
         self.assertEqual(response.status_code, 403)
 
     def test_add_page_opens_when_no_company_exists(self):
-        self.client.force_login(self.superuser)
+        login_verified(self.client, self.superuser)
         response = self.client.get(reverse("admin:company_company_add"))
         self.assertEqual(response.status_code, 200)
 
     def test_existing_company_can_still_be_edited(self):
         company = self.create_company()
-        self.client.force_login(self.superuser)
+        login_verified(self.client, self.superuser)
         response = self.client.get(reverse("admin:company_company_change", args=[company.pk]))
         self.assertEqual(response.status_code, 200)

@@ -61,7 +61,7 @@ if USE_HTTPS:
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'beobenere.apps.BeoAdminConfig',   # admin avec double authentification (remplace django.contrib.admin)
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -72,6 +72,9 @@ INSTALLED_APPS = [
     ## Installed apps
     'phonenumber_field',
     'axes',   # blocage après trop de mots de passe faux
+    'django_otp',                       # double authentification de l'admin
+    'django_otp.plugins.otp_totp',      # codes à 6 chiffres (application d'authentification)
+    'django_otp.plugins.otp_static',    # codes de secours, à usage unique
 
     # Apps locales
     "homepage",
@@ -87,10 +90,15 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',   # juste après AuthenticationMiddleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'axes.middleware.AxesMiddleware',   # toujours en dernier
 ]
+
+# --- Double authentification de l'admin (django-otp) ---
+# Nom affiché dans l'application d'authentification (Aegis, 2FAS…) à côté du code à 6 chiffres.
+OTP_TOTP_ISSUER = "BeoBenere"
 
 # --- Blocage des mots de passe faux (django-axes) ---
 # Après 5 échecs depuis la même adresse IP, cette adresse est bloquée 30 minutes, même avec le bon

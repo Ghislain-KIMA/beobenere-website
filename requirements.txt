@@ -2,10 +2,12 @@ asgiref==3.12.1
 coverage==7.16.2
 Django==6.1
 django-axes==9.0.0
+django-otp==1.8.0
 django-phonenumber-field==8.5.0
 et_xmlfile==2.0.0
 openpyxl==3.1.5
 phonenumberslite==9.0.40
 psycopg2-binary==2.9.13
 python-dotenv==1.2.3
+segno==1.6.6
 sqlparse==0.6.0
