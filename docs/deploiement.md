@@ -439,6 +439,37 @@ sudo ufw allow OpenSSH            # ou seulement « allow in on tailscale0 » si
 
 **Vérification :** le site répond par le chemin autorisé, et **ne répond pas** par un chemin interdit (sur le serveur d'entraînement : `http://<IP locale>` depuis un appareil sans Tailscale doit échouer par délai dépassé).
 
+### Accès SSH depuis le réseau local (sans Tailscale)
+
+Sur le serveur d'entraînement, Tailscale peut être inutilisable selon le réseau (partage de connexion du téléphone, par exemple). Pour s'y connecter quand même depuis le réseau local, autoriser SSH et mosh **uniquement depuis les adresses privées**, jamais depuis Internet :
+
+```bash
+for reseau in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+  sudo ufw limit from $reseau to any port 22 proto tcp
+  sudo ufw allow from $reseau to any port 60000:61000 proto udp    # mosh
+done
+sudo ufw status numbered
+```
+
+`limit` bloque temporairement une adresse qui multiplie les connexions SSH en peu de temps. Sur le VPS, ces règles ne servent pas : le VPS n'est pas sur un réseau privé.
+
+### SSH par clé uniquement
+
+Avant de désactiver le mot de passe, vérifier **dans une seconde fenêtre** que la connexion par clé fonctionne. Puis créer `/etc/ssh/sshd_config.d/00-beobenere.conf` (le préfixe `00-` le fait lire avant les autres fichiers, dont le premier réglage l'emporte) :
+
+```
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+```
+
+```bash
+sudo sshd -t                                   # aucune sortie = syntaxe correcte
+sudo sshd -T | grep -E "passwordauthentication|kbdinteractiveauthentication"   # les deux « no »
+sudo systemctl reload ssh
+```
+
+Garder la première session ouverte et tester une **nouvelle** connexion avant de la fermer. Un essai sans clé doit répondre `Permission denied (publickey)`.
+
 ## 16. HTTPS (VPS uniquement)
 
 Prérequis : le nom de domaine pointe vers l'IP du VPS, et `server_name` / `ALLOWED_HOSTS` contiennent ce domaine.
@@ -479,6 +510,15 @@ timedatectl                                             # « System clock synchr
 ```
 
 L'heure doit être juste : le cron, les dates des devis et les noms des sauvegardes en dépendent. Sans pile ni batterie, l'horloge est corrigée par NTP dès que la connexion Internet revient.
+
+**Serveur d'entraînement sans batterie d'horloge :** après une coupure, l'heure peut être restée à l'ancienne date et ne pas se resynchroniser (réseau qui bloque NTP, partage de connexion). Les certificats HTTPS paraissent alors invalides : `git pull`, `curl` et `apt` échouent alors que Internet fonctionne. Toujours lancer `date` en premier après un redémarrage, puis si l'heure est fausse :
+
+```bash
+sudo timedatectl set-ntp false
+sudo timedatectl set-time "AAAA-MM-JJ HH:MM:SS"      # heure exacte, ici UTC = heure du Burkina
+sudo timedatectl set-ntp true
+timedatectl                                          # vérifier « System clock synchronized: yes »
+```
 
 ---
 
@@ -575,3 +615,5 @@ sudo systemctl restart beobenere
 | `Host key verification failed` / `Permission denied (publickey)` | commande lancée sur la mauvaise machine (regarder l'invite : `@ubuntu` = PC, `@ubuntu-server` = serveur), ou clé non autorisée |
 | `pg_dump` demande un mot de passe | `~/.pgpass` absent ou pas en `600` |
 | Dates bizarres dans l'admin ou les journaux | horloge non synchronisée : `timedatectl` |
+| `git pull` ou `curl` échouent avec une erreur de certificat alors que `ping` répond | horloge du serveur fausse (voir section 17) : `date`, puis `timedatectl set-time` |
+| SSH impossible depuis le réseau local | règles `ufw` pour les adresses privées absentes (section 15), ou serveur et appareil sur des réseaux différents (`ip -4 addr` des deux côtés) |
