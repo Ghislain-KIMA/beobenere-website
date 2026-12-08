@@ -554,7 +554,7 @@ python manage.py setup_2fa <nom d'utilisateur>
 
 La commande affiche un QR code (dans un terminal à fond sombre ; sinon utiliser la clé écrite dessous), vérifie le premier code saisi, puis affiche **8 codes de secours une seule fois**. Les noter sur papier ou dans un gestionnaire de mots de passe, **pas sur le téléphone seul**.
 
-**Connexion :** nom d'utilisateur et mot de passe, bouton « Continuer », puis choisir l'appareil (« Application d'authentification », ou « Codes de secours » si le téléphone n'est pas là) et saisir le code. Les sessions ouvertes avant l'activation doivent se reconnecter.
+**Connexion :** nom d'utilisateur et mot de passe, bouton « Connexion ». La page se réaffiche avec le message « Veuillez saisir votre jeton OTP » : c'est normal, le mot de passe est accepté. Choisir alors l'appareil dans la liste « Appareil OTP » (« Application d'authentification », ou « Codes de secours » si le téléphone n'est pas là), saisir le code dans « Jeton OTP », puis « Connexion » à nouveau. Le bouton « Obtenir le défi OTP » ne sert pas avec une application d'authentification. Les sessions ouvertes avant l'activation doivent se reconnecter.
 
 **Téléphone perdu, cassé ou changé :** avec un code de secours, entrer dans l'admin. Sans code, sur le serveur :
 
