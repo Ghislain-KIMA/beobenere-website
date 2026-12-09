@@ -232,7 +232,7 @@ server {
 
     location / {
         proxy_pass http://127.0.0.1:8000;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -243,6 +243,7 @@ server {
 - `server_name` : les mêmes noms que `ALLOWED_HOSTS`, séparés par des **espaces**.
 - `alias` : le `/` final est indispensable.
 - `X-Forwarded-Proto` : indispensable pour `USE_HTTPS` (étape 14).
+- `Host $http_host` (et non `$host`) : `$host` retire le port, et Django refuse alors les formulaires (« La vérification CSRF a échoué ») dès que le site est ouvert avec un port, par exemple à travers un tunnel SSH sur `localhost:8080`.
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/beobenere /etc/nginx/sites-enabled/
@@ -511,6 +512,8 @@ timedatectl                                             # « System clock synchr
 
 L'heure doit être juste : le cron, les dates des devis et les noms des sauvegardes en dépendent. Sans pile ni batterie, l'horloge est corrigée par NTP dès que la connexion Internet revient.
 
+**Serveur d'entraînement sur partage de connexion :** Ubuntu 26.04 synchronise l'heure avec chrony et NTS (port TCP 4460). Un partage de connexion peut bloquer ce port : `journalctl -u chrony` affiche alors `NTS-KE session … timed out` et `chronyc sources` des lignes `^?` à `Reach 0`. Le serveur ne se met pas à l'heure seul ; mettre l'heure à la main comme ci-dessous. Sur un VPS ou sur la box de la maison, la synchronisation fonctionne normalement.
+
 **Serveur d'entraînement sans batterie d'horloge :** après une coupure, l'heure peut être restée à l'ancienne date et ne pas se resynchroniser (réseau qui bloque NTP, partage de connexion). Les certificats HTTPS paraissent alors invalides : `git pull`, `curl` et `apt` échouent alors que Internet fonctionne. Toujours lancer `date` en premier après un redémarrage, puis si l'heure est fausse :
 
 ```bash
@@ -554,7 +557,7 @@ python manage.py setup_2fa <nom d'utilisateur>
 
 La commande affiche un QR code (dans un terminal à fond sombre ; sinon utiliser la clé écrite dessous), vérifie le premier code saisi, puis affiche **8 codes de secours une seule fois**. Les noter sur papier ou dans un gestionnaire de mots de passe, **pas sur le téléphone seul**.
 
-**Connexion :** nom d'utilisateur et mot de passe, bouton « Connexion ». La page se réaffiche avec le message « Veuillez saisir votre jeton OTP » : c'est normal, le mot de passe est accepté. Choisir alors l'appareil dans la liste « Appareil OTP » (« Application d'authentification », ou « Codes de secours » si le téléphone n'est pas là), saisir le code dans « Jeton OTP », puis « Connexion » à nouveau. Le bouton « Obtenir le défi OTP » ne sert pas avec une application d'authentification. Les sessions ouvertes avant l'activation doivent se reconnecter.
+**Connexion :** nom d'utilisateur et mot de passe, bouton « Continue » (en anglais, django-otp n'a pas de traduction pour ce mot). La page se réaffiche avec le message « Veuillez saisir votre jeton OTP » : c'est normal, le mot de passe est accepté. Choisir alors l'appareil dans la liste « Appareil OTP » (« Application d'authentification », ou « Codes de secours » si le téléphone n'est pas là), saisir le code dans « Jeton OTP », puis « Connexion » à nouveau. Le bouton « Obtenir le défi OTP » ne sert pas avec une application d'authentification. Les sessions ouvertes avant l'activation doivent se reconnecter.
 
 **Téléphone perdu, cassé ou changé :** avec un code de secours, entrer dans l'admin. Sans code, sur le serveur :
 
@@ -568,6 +571,16 @@ python manage.py setup_2fa <nom d'utilisateur> --reset
 **Protection contre les essais :** après un code faux, la vérification est suspendue 1 seconde, puis 2, 4, 8… (django-otp). Un code déjà utilisé ne peut pas resservir, d'où l'attente du code suivant si l'on se reconnecte tout de suite.
 
 **Code toujours refusé alors qu'il est bien recopié :** l'heure du téléphone ou du serveur est fausse (`timedatectl` sur le serveur ; réglage de l'heure automatique sur le téléphone). Les codes dépendent de l'heure à 30 secondes près.
+
+### Ouvrir l'admin du serveur d'entraînement sans Tailscale
+
+Sur un partage de connexion, Tailscale ne fonctionne pas et le pare-feu n'ouvre pas le Web au réseau local. On passe par un **tunnel SSH**, depuis le PC :
+
+```bash
+ssh -N -L 8080:127.0.0.1:80 <utilisateur>@<adresse IP du serveur>
+```
+
+La commande ne rend pas la main : c'est normal, le tunnel est ouvert tant que ce terminal l'est. Dans le navigateur : `http://localhost:8080/<ADMIN_URL>`. Aucune porte n'est ouverte sur le serveur. Si Django répond `400`, ajouter `localhost` à `ALLOWED_HOSTS` du `.env` du serveur d'entraînement.
 
 ## Suppression des anciennes demandes
 
@@ -644,6 +657,7 @@ sudo systemctl restart beobenere
 | Redirections en boucle après `USE_HTTPS=True` | `X-Forwarded-Proto` absent de la configuration Nginx |
 | `Host key verification failed` / `Permission denied (publickey)` | commande lancée sur la mauvaise machine (regarder l'invite : `@ubuntu` = PC, `@ubuntu-server` = serveur), ou clé non autorisée |
 | `pg_dump` demande un mot de passe | `~/.pgpass` absent ou pas en `600` |
+| « La vérification CSRF a échoué » à la connexion, à travers un tunnel | Nginx envoie `Host $host` (sans le port) : mettre `Host $http_host` (étape 10) |
 | Code à 6 chiffres refusé | horloge du serveur ou du téléphone décalée (`timedatectl`) ; sinon, utiliser un code de secours ou `setup_2fa --reset` |
 | Dates bizarres dans l'admin ou les journaux | horloge non synchronisée : `timedatectl` |
 | `git pull` ou `curl` échouent avec une erreur de certificat alors que `ping` répond | horloge du serveur fausse (voir section 17) : `date`, puis `timedatectl set-time` |
